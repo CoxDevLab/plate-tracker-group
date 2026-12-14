@@ -3,6 +3,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Plate Race"><meta name="theme-color" content="#0b1020">
+<meta name="plate-tracker-version" content="2">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
 <title>Plate Tracker · Group</title><style>
 :root{--bg:#0b1020;--card:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--txt:#e8ecf6;--mut:#8b93a7;--acc:#22d3a6;--acc2:#3b82f6}
@@ -237,7 +238,8 @@ const count=st=>Object.keys(st||{}).filter(s=>s!=='District of Columbia'&&AB[s])
 const CUR='plateGroup.cur',KEY=g=>'plateGroup.v1.'+g;
 let S=null; // {g,groupName,me:{id,name},states:{},board:{},dirty,synced}
 const load=g=>{try{return JSON.parse(localStorage.getItem(KEY(g))||'null')}catch(e){return null}};
-const save=()=>{if(S){localStorage.setItem(KEY(S.g),JSON.stringify(S));localStorage.setItem(CUR,S.g)}};
+const save=()=>{if(S){localStorage.setItem(KEY(S.g),JSON.stringify(S));if(!leaving)localStorage.setItem(CUR,S.g)}};
+function stillHere(){if(!S)return false;if(leaving||localStorage.getItem(CUR)===S.g)return true;S=null;location.href=location.pathname;return false}
 const url=()=>API+'lpt-'+S.g+'/board';
 const joinLink=g=>location.origin+location.pathname+'?g='+g;
 function msg(t,ok){const m=$('msg');m.textContent=t;m.className=ok?'ok':''}
@@ -247,27 +249,75 @@ function status(kind,t){const p=$('sync');p.className='pill '+kind;$('synct').te
 async function api(method,body,u){const r=await fetch(u||url(),{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store'});
  if(r.status===404)return null;if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 function myRecord(){const st={};Object.keys(AB).forEach(k=>st[k]=S.states[k]||null);return {name:S.me.name,n:count(S.states),u:Date.now(),states:st}}
-let busy=false,again=false;
-async function sync(){if(!S)return;if(busy){again=true;return}busy=true;
+const PEND_KEY='plateGroup.pendingLeaves';
+let busy=false,again=false,leaving=false,syncGen=0,rev=1;
+const boardUrl=g=>API+'lpt-'+g+'/board';
+function readPend(){try{const a=JSON.parse(localStorage.getItem(PEND_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function writePend(a){if(a&&a.length)localStorage.setItem(PEND_KEY,JSON.stringify(a));else localStorage.removeItem(PEND_KEY)}
+function queueLeave(g,id){const a=readPend().filter(x=>!(x.g===g&&x.id===id));a.push({g,id});writePend(a)}
+function dequeueLeave(g,id){writePend(readPend().filter(x=>!(x.g===g&&x.id===id)))}
+function savedGroups(){const keys=[];for(let i=0;i<localStorage.length;i++)keys.push(localStorage.key(i));
+ const out=[];keys.forEach(k=>{if(!k||k.indexOf('plateGroup.v1.')!==0)return;const g=k.slice('plateGroup.v1.'.length);const ex=load(g);
+  if(!ex||!ex.me||!ex.me.id)return;if(!ex.g)ex.g=g;out.push(ex)});return out}
+// The shared board IS the leaderboard. Removing the member key drops them for every phone on the next sync, including ones still on an older copy of the app.
+async function removeMember(g,id){
+ const r=await api('PATCH',{members:{[id]:null},departed:{[id]:Date.now()}},boardUrl(g));
+ if(r&&r.error)throw new Error('patch');
+ dequeueLeave(g,id);
+ const ex=load(g);if(ex){ex.departureSynced=true;localStorage.setItem(KEY(g),JSON.stringify(ex))}}
+async function flushLeaves(skipG){
+ const cur=localStorage.getItem(CUR),skip=skipG||cur||'';
+ const jobs=readPend().slice();
+ // Leave used to clear only the "current group" pointer, so a phone with no current group still has stale memberships stored locally.
+ if(!cur)savedGroups().forEach(ex=>{if(ex.departureSynced||!ex.g||!ex.me||!ex.me.id)return;if(skip&&ex.g===skip)return;
+  if(!jobs.some(j=>j.g===ex.g&&j.id===ex.me.id))jobs.push({g:ex.g,id:ex.me.id})});
+ for(const j of jobs){if(!j||!/^[a-z0-9]{6,16}$/.test(j.g)||!/^[a-z0-9]{6,16}$/.test(j.id))continue;
+  if(skip&&j.g===skip)continue;if(S&&S.g===j.g&&S.me&&S.me.id===j.id)continue;
+  try{await removeMember(j.g,j.id)}catch(e){}}}
+async function sync(){if(!stillHere()||leaving)return;if(busy){again=true;return}busy=true;const gen=++syncGen;
  try{if(!navigator.onLine)throw new Error('offline');
-  if(S.dirty){const patch={members:{[S.me.id]:myRecord()}};
+  const me=S.me.id,patch={},stamp=S.dirty;
+  if(stamp)patch.members={[me]:myRecord()};
+  if(S.board&&S.board.departed&&S.board.departed[me])patch.departed={[me]:null};
+  if(Object.keys(patch).length){
    let r=await api('PATCH',patch);
-   if(!r||r.error){ // board missing -> recreate (self-healing)
-     await api('POST',{name:S.groupName,created:Date.now(),members:{}});r=await api('PATCH',patch)}
-   S.dirty=false}
+   if(leaving||gen!==syncGen)return;
+   if(!r||r.error){await api('POST',{name:S.groupName,created:Date.now(),members:{[me]:myRecord()}});r=await api('PATCH',patch)}
+   if(leaving||gen!==syncGen)return;
+   if(!r||r.error)throw new Error('sync');
+   if(patch.members){if(S.dirty===stamp)S.dirty=false;else again=true}}
   let b=await api('GET');
-  if(!b){await api('POST',{name:S.groupName,created:Date.now(),members:{[S.me.id]:myRecord()}});b=await api('GET')}
-  if(b){S.board=b;if(b.name)S.groupName=String(b.name).slice(0,40);
-   const mine=b.members&&b.members[S.me.id];if(!mine){S.dirty=true;again=true}}
+  if(leaving||gen!==syncGen)return;
+  if(!b){await api('POST',{name:S.groupName,created:Date.now(),members:{[me]:myRecord()}});b=await api('GET')}
+  if(leaving||gen!==syncGen)return;
+  if(b){
+   if(b.departed&&b.departed[me]){
+    const c=await api('PATCH',{departed:{[me]:null}});
+    if(leaving||gen!==syncGen)return;
+    if(!c||c.error)throw new Error('sync');
+    delete b.departed[me]}
+   S.board=b;if(b.name)S.groupName=String(b.name).slice(0,40);
+   const mine=b.members&&b.members[me];
+   if(mine)dequeueLeave(S.g,me);else{S.dirty=true;again=true}}
   S.synced=Date.now();save();status('ok','Synced '+new Date(S.synced).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))
- }catch(e){save();status('off',navigator.onLine?'Sync error — will retry':'Offline — saved on phone')}
- busy=false;renderBoard();renderHead();if(again){again=false;setTimeout(sync,300)}}
-const markDirty=()=>{S.dirty=true;save();status('','Syncing…');sync()};
+ }catch(e){if(S)save();status('off',navigator.onLine?'Sync error — will retry':'Offline — saved on phone')}
+ finally{busy=false}
+ if(leaving||gen!==syncGen||!S)return;
+ renderBoard();renderHead();if(again){again=false;setTimeout(sync,300)}}
+const markDirty=()=>{if(!stillHere()||leaving)return;S.dirty=++rev;save();status('','Syncing…');sync()};
+async function leaveGroup(){if(!S||leaving)return;leaving=true;syncGen++;
+ const g=S.g,id=S.me.id;queueLeave(g,id);localStorage.removeItem(CUR);status('','Leaving group…');
+ const waitUntil=Date.now()+5000;while(busy&&Date.now()<waitUntil)await new Promise(r=>setTimeout(r,40));
+ try{await removeMember(g,id)}catch(e){}
+ S=null;location.href=location.pathname}
 
 // ---------- render ----------
+function playingCount(b){const gone=(b&&b.departed)||{};
+ return Object.entries((b&&b.members)||{}).filter(([id,v])=>v&&typeof v==='object'&&!gone[id]).length}
 function members(){const m=Object.assign({},(S.board&&S.board.members)||{});
+ const gone=(S.board&&S.board.departed)||{};
  m[S.me.id]={name:S.me.name,states:S.states}; // my local copy is the truth for me
- return Object.entries(m).filter(([id,v])=>v&&typeof v==='object').map(([id,v])=>{const st={};Object.entries(v.states||{}).forEach(([k,t])=>{if(t&&AB[k])st[k]=t});
+ return Object.entries(m).filter(([id,v])=>v&&typeof v==='object'&&(id===S.me.id||!gone[id])).map(([id,v])=>{const st={};Object.entries(v.states||{}).forEach(([k,t])=>{if(t&&AB[k])st[k]=t});
   return {id,name:String(v.name||'Player').slice(0,24),st,n:count(st),last:Math.max(0,...Object.values(st).map(Number).filter(x=>x))}})
  .sort((a,b)=>b.n-a.n||a.last-b.last||a.name.localeCompare(b.name))}
 let openRow=null;
@@ -292,12 +342,12 @@ $('dno').onclick=close;$('ov').onclick=e=>{if(e.target.id==='ov')close()};$('dye
 $('lb').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;openRow=openRow===r.dataset.id?null:r.dataset.id;renderBoard()});
 
 // ---------- map ----------
-$('map').addEventListener('click',ev=>{const p=ev.target,s=p.dataset&&p.dataset.s;if(!s||!S)return;
+$('map').addEventListener('click',ev=>{const p=ev.target,s=p.dataset&&p.dataset.s;if(!s||!stillHere())return;
  if(S.states[s]){ask(`Would you like to uncheck ${s}?`,`Seen ${fmt(S.states[s])}. It will be removed from your log and the leaderboard.`,'↺',()=>{delete S.states[s];render();markDirty();msg(`${s} unchecked`)});return;}
  S.states[s]=Date.now();p.classList.remove('pop');void p.getBBox();p.classList.add('pop');if(navigator.vibrate)navigator.vibrate(15);
  msg(`✓ ${s} logged · ${fmt(S.states[s])}`,1);render();markDirty()});
-$('reset').onclick=()=>ask('Reset your sightings?','This erases every state from your log and sets your score to 0.','⚠',()=>{S.states={};render();markDirty();msg('All cleared')});
-$('leave').onclick=()=>ask('Leave this group on this phone?','Your score stays on the leaderboard. You can rejoin with the invite link.','⎋',()=>{localStorage.removeItem(CUR);location.href=location.pathname});
+$('reset').onclick=()=>{if(!stillHere())return;ask('Reset your sightings?','This erases every state from your log and sets your score to 0.','⚠',()=>{S.states={};render();markDirty();msg('All cleared')})};
+$('leave').onclick=()=>ask('Leave this group on this phone?','You will come off this group\'s leaderboard. You can rejoin with the invite link, and the plates on this phone come with you.','⎋',leaveGroup);
 
 // ---------- invite ----------
 function cleanRef(raw){let s=raw==null?'':String(raw);try{s=decodeURIComponent(s)}catch(e){}const junk=/[<>]|javascript:/i.test(s);s=s.replace(/[\u0000-\u001f\u007f]/g,'').replace(/[^\p{L}\p{N} .'-]/gu,'').replace(/\s+/g,' ').trim().slice(0,24);return junk?'':s}
@@ -345,11 +395,13 @@ $('cgo').onclick=async()=>{const gn=$('cgname').value.trim().slice(0,40),nm=$('c
 let joinG=null;
 $('jgo').onclick=()=>{const nm=$('jname').value.trim().slice(0,24);if(!nm){$('jerr').textContent='Enter your name.';return}
  start(joinG,$('jgname').textContent,{id:rid(8),name:nm})};
-function resumeSaved(ex){S=ex;save();history.replaceState(null,'',location.pathname+'?g='+S.g);$('setup').classList.remove('on');render();sync()}
+function resumeSaved(ex){if(ex)ex.departureSynced=false;S=ex;save();history.replaceState(null,'',location.pathname+'?g='+S.g);$('setup').classList.remove('on');render();sync()}
 async function boot(){const params=new URLSearchParams(location.search),q=params.get('g'),g=q&&/^[a-z0-9]{6,16}$/.test(q)?q:null,ref=cleanRef(params.get('ref'));
- if(g){const ex=load(g);if(ex){S=ex;save();render();sync();return}
+ const savedHere=g&&load(g);
+ try{await flushLeaves(savedHere?g:null)}catch(e){}
+ if(g){const ex=load(g);if(ex){resumeSaved(ex);return}
   joinG=g;showSetup('join','…');try{const b=await api('GET',null,API+'lpt-'+g+'/board');$('jgname').textContent=b&&b.name?String(b.name).slice(0,40):'this group';
-   const n=b&&b.members?Object.keys(b.members).length:0;$('jcount').textContent=n?`${n} player${n>1?'s':''} already playing`:''}catch(e){$('jgname').textContent='this group'}return}
+   const n=playingCount(b);$('jcount').textContent=n?`${n} player${n>1?'s':''} already playing`:''}catch(e){$('jgname').textContent='this group'}return}
  const rawRef=params.get('ref');
  if(rawRef!==null&&rawRef!==''){showSetup('create',null,ref||false);
   const c=localStorage.getItem(CUR),ex=c&&load(c);
@@ -357,8 +409,8 @@ async function boot(){const params=new URLSearchParams(location.search),q=params
   return}
  const c=localStorage.getItem(CUR),ex=c&&load(c);if(ex){resumeSaved(ex);return}
  showSetup('create')}
-window.addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
-setInterval(()=>{if(!document.hidden)sync()},30000);
+window.addEventListener('online',()=>{flushLeaves();sync()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){flushLeaves();sync()}});
+setInterval(()=>{if(!document.hidden){flushLeaves();sync()}},30000);
 
 // ---------- state name labels ----------
 const NAMES_KEY='plateGroup.showNames';
@@ -483,5 +535,6 @@ $('qchoices').addEventListener('click',e=>{const b=e.target.closest('button[data
  else{playWrong();$('qmsg').textContent='Not quite. The capital of '+state+' is '+cap+'.';$('qmsg').className='bad'}});
 $('log').addEventListener('click',e=>{const b=e.target.closest('button[data-quiz]');if(!b)return;e.preventDefault();e.stopPropagation();openQuiz(b.dataset.quiz)});
 window.__quiz={CAPS,makeQuiz,fy,open:openQuiz,close:closeQuiz,got:quizGot,validate:validateCaps,last:null,playCorrect,playWrong,burstConfetti,stopConfetti,resetAudio,lastSound:null,lastFx:null};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 boot();
 </script></body></html>
