@@ -3,7 +3,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Plate Race"><meta name="theme-color" content="#0b1020">
-<meta name="plate-tracker-version" content="2">
+<meta name="plate-tracker-version" content="3">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
 <title>Plate Tracker · Group</title><style>
 :root{--bg:#0b1020;--card:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--txt:#e8ecf6;--mut:#8b93a7;--acc:#22d3a6;--acc2:#3b82f6}
@@ -119,7 +119,7 @@ li .grow{flex:1;min-width:0}
 .seg button.on{background:linear-gradient(135deg,var(--acc2),var(--acc));color:#04121a;box-shadow:0 4px 14px rgba(34,211,166,.25)}
 .refnote{display:none;color:var(--acc);font-size:14px;font-weight:650;margin:-6px 0 18px;line-height:1.4}
 .refnote.on{display:block}
-#cback{display:none;margin-top:10px}#cback.on{display:block}
+#cback,#crejoin{display:none;margin-top:10px}#cback.on,#crejoin.on{display:block}
 #cwarn{display:none;margin-top:12px;font-size:12.5px}
 #cwarn.on{display:block}
 .ov{overflow:auto;-webkit-overflow-scrolling:touch}
@@ -141,7 +141,7 @@ li .grow{flex:1;min-width:0}
 <p class="refnote" id="crefline"></p>
 <label for="cgname">Group name</label><input id="cgname" maxlength="40" placeholder="e.g. Family Road Trip" autocomplete="off">
 <label for="cname">Your name</label><input id="cname" maxlength="24" placeholder="e.g. John Smith" autocomplete="given-name">
-<div class="err" id="cerr"></div><button class="gbtn" id="cgo">Create group</button>
+<div class="err" id="cerr"></div><button type="button" class="gbtn" id="crejoin">Continue in my group</button><button class="gbtn" id="cgo">Create group</button>
 <button type="button" class="gbtn sec" id="cback">Back to my group</button>
 <p class="sub" id="cwarn">This phone already has a group. Creating a new one switches you over — your old group stays saved if you rejoin later.</p></div>
 <div id="sjoin"><div class="eyebrow">You're invited</div><h1 id="jgname">…</h1><div class="sub">Join the license plate race. <span id="jcount"></span></div>
@@ -235,10 +235,27 @@ const $=id=>document.getElementById(id),fmt=t=>new Date(t).toLocaleString([],{we
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rid=n=>{const a='abcdefghijkmnpqrstuvwxyz23456789';let s='';const r=crypto.getRandomValues(new Uint8Array(n));r.forEach(x=>s+=a[x%a.length]);return s};
 const count=st=>Object.keys(st||{}).filter(s=>s!=='District of Columbia'&&AB[s]).length;
-const CUR='plateGroup.cur',KEY=g=>'plateGroup.v1.'+g;
+const CUR='plateGroup.cur',KEY=g=>'plateGroup.v1.'+g,LEFT='plateGroup.left';
 let S=null; // {g,groupName,me:{id,name},states:{},board:{},dirty,synced}
 const load=g=>{try{return JSON.parse(localStorage.getItem(KEY(g))||'null')}catch(e){return null}};
-const save=()=>{if(S){localStorage.setItem(KEY(S.g),JSON.stringify(S));if(!leaving)localStorage.setItem(CUR,S.g)}};
+const save=()=>{if(S){localStorage.setItem(KEY(S.g),JSON.stringify(S));if(!leaving){localStorage.setItem(CUR,S.g);rememberSession()}}};
+function cookiePath(){let p=location.pathname;if(!p.endsWith('/'))p=p.replace(/[^/]*$/,'');return p||'/'}
+function cookieSuffix(){return ';path='+cookiePath()+';SameSite=Lax'+(location.protocol==='https:'?';Secure':'')}
+function writeIdentity(s){const payload=encodeURIComponent(JSON.stringify({g:s.g,id:s.me.id,name:s.me.name||'',groupName:s.groupName||''}));document.cookie='plateGroup='+payload+cookieSuffix()+';max-age=31536000'}
+function clearIdentity(){document.cookie='plateGroup='+cookieSuffix()+';max-age=0'}
+function readIdentity(){const m=document.cookie.match(/(?:^|; )plateGroup=([^;]*)/);if(!m)return null;
+ try{const o=JSON.parse(decodeURIComponent(m[1]));if(!o||!/^[a-z0-9]{6,16}$/.test(o.g)||!/^[a-z0-9]{6,16}$/.test(o.id))return null;return o}catch(e){return null}}
+function markLeft(g,id){localStorage.setItem(LEFT,JSON.stringify({g,id}))}
+function clearLeft(){localStorage.removeItem(LEFT)}
+function isLeft(g,id){try{const o=JSON.parse(localStorage.getItem(LEFT)||'null');return !!(o&&o.g===g&&o.id===id)}catch(e){return false}}
+function rememberSession(){if(!S||leaving||!S.me)return;
+ const q=new URLSearchParams({g:S.g,p:S.me.id,n:S.me.name||'',gn:S.groupName||''});
+ history.replaceState(null,'',location.pathname+'?'+q.toString());
+ writeIdentity(S);
+ const link=document.querySelector('link[rel="manifest"]');
+ if(link)link.setAttribute('href','manifest.json?'+q.toString())}
+function statesFrom(rec){const st={};Object.entries((rec&&rec.states)||{}).forEach(([k,t])=>{if(t&&AB[k])st[k]=t});return st}
+function shellPlayer(g,id,name,groupName,states){return {g,groupName:groupName||'your group',me:{id,name:name||'Player'},states:states||{},board:null,dirty:false,synced:0,departureSynced:true}}
 function stillHere(){if(!S)return false;if(leaving||localStorage.getItem(CUR)===S.g)return true;S=null;location.href=location.pathname;return false}
 const url=()=>API+'lpt-'+S.g+'/board';
 const joinLink=g=>location.origin+location.pathname+'?g='+g;
@@ -278,7 +295,7 @@ async function sync(){if(!stillHere()||leaving)return;if(busy){again=true;return
  try{if(!navigator.onLine)throw new Error('offline');
   const me=S.me.id,patch={},stamp=S.dirty;
   if(stamp)patch.members={[me]:myRecord()};
-  if(S.board&&S.board.departed&&S.board.departed[me])patch.departed={[me]:null};
+  if(S.rejoin&&S.board&&S.board.departed&&S.board.departed[me])patch.departed={[me]:null};
   if(Object.keys(patch).length){
    let r=await api('PATCH',patch);
    if(leaving||gen!==syncGen)return;
@@ -291,6 +308,8 @@ async function sync(){if(!stillHere()||leaving)return;if(busy){again=true;return
   if(!b){await api('POST',{name:S.groupName,created:Date.now(),members:{[me]:myRecord()}});b=await api('GET')}
   if(leaving||gen!==syncGen)return;
   if(b){
+   if(b.departed&&b.departed[me]&&!S.rejoin){
+    markLeft(S.g,me);clearIdentity();leaving=true;S=null;location.href=location.pathname;return}
    if(b.departed&&b.departed[me]){
     const c=await api('PATCH',{departed:{[me]:null}});
     if(leaving||gen!==syncGen)return;
@@ -298,7 +317,9 @@ async function sync(){if(!stillHere()||leaving)return;if(busy){again=true;return
     delete b.departed[me]}
    S.board=b;if(b.name)S.groupName=String(b.name).slice(0,40);
    const mine=b.members&&b.members[me];
-   if(mine)dequeueLeave(S.g,me);else{S.dirty=true;again=true}}
+   if(mine&&!S.dirty){const remote=statesFrom(mine);Object.entries(remote).forEach(([k,t])=>{if(!S.states[k])S.states[k]=t});
+    if(mine.name)S.me.name=String(mine.name).slice(0,24)}
+   if(mine){dequeueLeave(S.g,me);S.rejoin=false}else{S.dirty=true;again=true}}
   S.synced=Date.now();save();status('ok','Synced '+new Date(S.synced).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))
  }catch(e){if(S)save();status('off',navigator.onLine?'Sync error — will retry':'Offline — saved on phone')}
  finally{busy=false}
@@ -306,7 +327,7 @@ async function sync(){if(!stillHere()||leaving)return;if(busy){again=true;return
  renderBoard();renderHead();if(again){again=false;setTimeout(sync,300)}}
 const markDirty=()=>{if(!stillHere()||leaving)return;S.dirty=++rev;save();status('','Syncing…');sync()};
 async function leaveGroup(){if(!S||leaving)return;leaving=true;syncGen++;
- const g=S.g,id=S.me.id;queueLeave(g,id);localStorage.removeItem(CUR);status('','Leaving group…');
+ const g=S.g,id=S.me.id;queueLeave(g,id);markLeft(g,id);clearIdentity();localStorage.removeItem(CUR);status('','Leaving group…');
  const waitUntil=Date.now()+5000;while(busy&&Date.now()<waitUntil)await new Promise(r=>setTimeout(r,40));
  try{await removeMember(g,id)}catch(e){}
  S=null;location.href=location.pathname}
@@ -379,13 +400,14 @@ $('icopy').onclick=async()=>{try{await navigator.clipboard.writeText(currentInvi
 // ---------- setup (create / join) ----------
 function showSetup(mode,gname,refName){$('setup').classList.add('on');$('screate').style.display=mode==='create'?'':'none';$('sjoin').style.display=mode==='join'?'':'none';
  if(mode==='join')$('jgname').textContent=gname||'a group';
- const line=$('crefline'),back=$('cback'),warn=$('cwarn');
+ const line=$('crefline'),back=$('cback'),warn=$('cwarn'),re=$('crejoin');
  if(mode==='create'&&refName){line.textContent=refName+' invited you to start your own group';line.classList.add('on')}
  else if(mode==='create'&&refName===false){line.textContent="You're invited to start your own group.";line.classList.add('on')}
  else{line.textContent='';line.classList.remove('on')}
- back.classList.remove('on');warn.classList.remove('on');back.onclick=null}
+ back.classList.remove('on');warn.classList.remove('on');back.onclick=null;
+ if(re){re.classList.remove('on');re.onclick=null}}
 function start(g,groupName,me,states){S={g,groupName,me,states:states||{},board:null,dirty:true,synced:0};save();
- history.replaceState(null,'',location.pathname+'?g='+g);$('setup').classList.remove('on');render();sync()}
+ $('setup').classList.remove('on');render();sync()}
 $('cgo').onclick=async()=>{const gn=$('cgname').value.trim().slice(0,40),nm=$('cname').value.trim().slice(0,24);
  if(!gn||!nm){$('cerr').textContent='Enter a group name and your name.';return}
  $('cgo').disabled=true;$('cerr').textContent='';const g=rid(10),me={id:rid(8),name:nm};
@@ -395,19 +417,47 @@ $('cgo').onclick=async()=>{const gn=$('cgname').value.trim().slice(0,40),nm=$('c
 let joinG=null;
 $('jgo').onclick=()=>{const nm=$('jname').value.trim().slice(0,24);if(!nm){$('jerr').textContent='Enter your name.';return}
  start(joinG,$('jgname').textContent,{id:rid(8),name:nm})};
-function resumeSaved(ex){if(ex)ex.departureSynced=false;S=ex;save();history.replaceState(null,'',location.pathname+'?g='+S.g);$('setup').classList.remove('on');render();sync()}
+function resumeSaved(ex){if(ex)ex.departureSynced=false;S=ex;save();$('setup').classList.remove('on');render();sync()}
+function offerRejoin(ex){showSetup('create');
+ $('crefline').textContent='Continue in '+(ex.groupName||'your group')+' as '+(ex.me&&ex.me.name||'yourself')+'.';
+ $('crefline').classList.add('on');
+ const re=$('crejoin');re.classList.add('on');re.textContent='Continue as '+(ex.me&&ex.me.name||'yourself');
+ re.onclick=()=>{clearLeft();ex.rejoin=true;ex.departureSynced=false;resumeSaved(ex)}}
+async function restorePlayer(g,id,nameHint,groupHint){
+ if(isLeft(g,id)){const ex=load(g);offerRejoin(ex&&ex.me&&ex.me.id===id?ex:shellPlayer(g,id,nameHint,groupHint,{}));return}
+ let b=null;try{b=await api('GET',null,boardUrl(g))}catch(e){}
+ const rec=b&&b.members&&b.members[id],gone=b&&b.departed&&b.departed[id];
+ if(b&&(!rec||gone)){offerRejoin(shellPlayer(g,id,(rec&&rec.name)||nameHint,(b&&b.name)||groupHint,statesFrom(rec)));return}
+ const ex={g,groupName:(b&&b.name)||groupHint||'your group',me:{id,name:(rec&&rec.name)||nameHint||'Player'},states:rec?statesFrom(rec):{},board:b,dirty:false,synced:0,departureSynced:false};
+ resumeSaved(ex)}
+function showJoin(g){joinG=g;showSetup('join','…');api('GET',null,boardUrl(g)).then(b=>{
+ $('jgname').textContent=b&&b.name?String(b.name).slice(0,40):'this group';
+ const n=playingCount(b);$('jcount').textContent=n?`${n} player${n>1?'s':''} already playing`:''}).catch(()=>{$('jgname').textContent='this group'})}
 async function boot(){const params=new URLSearchParams(location.search),q=params.get('g'),g=q&&/^[a-z0-9]{6,16}$/.test(q)?q:null,ref=cleanRef(params.get('ref'));
+ const pRaw=params.get('p'),pid=pRaw&&/^[a-z0-9]{6,16}$/.test(pRaw)?pRaw:null,pname=cleanRef(params.get('n')),pgroup=cleanRef(params.get('gn'));
  const savedHere=g&&load(g);
- try{await flushLeaves(savedHere?g:null)}catch(e){}
- if(g){const ex=load(g);if(ex){resumeSaved(ex);return}
-  joinG=g;showSetup('join','…');try{const b=await api('GET',null,API+'lpt-'+g+'/board');$('jgname').textContent=b&&b.name?String(b.name).slice(0,40):'this group';
-   const n=playingCount(b);$('jcount').textContent=n?`${n} player${n>1?'s':''} already playing`:''}catch(e){$('jgname').textContent='this group'}return}
+ const keep=savedHere&&savedHere.me&&!savedHere.departureSynced&&!isLeft(g,savedHere.me.id);
+ try{await flushLeaves(keep?g:null)}catch(e){}
+ if(g){const ex=load(g);const same=ex&&ex.me&&(!pid||ex.me.id===pid);const left=same&&(ex.departureSynced||isLeft(g,ex.me.id));
+  if(same&&!left){resumeSaved(ex);return}
+  if(left&&!pid){ex.rejoin=true;resumeSaved(ex);return}
+  if(left&&pid){offerRejoin(ex);return}
+  if(pid){await restorePlayer(g,pid,pname,pgroup);return}
+  const viaCookie=readIdentity();
+  if(viaCookie&&viaCookie.g===g&&!isLeft(g,viaCookie.id)){await restorePlayer(g,viaCookie.id,viaCookie.name,viaCookie.groupName);return}
+  showJoin(g);return}
  const rawRef=params.get('ref');
  if(rawRef!==null&&rawRef!==''){showSetup('create',null,ref||false);
   const c=localStorage.getItem(CUR),ex=c&&load(c);
   if(ex){$('cback').classList.add('on');$('cwarn').classList.add('on');$('cback').onclick=()=>resumeSaved(ex)}
   return}
- const c=localStorage.getItem(CUR),ex=c&&load(c);if(ex){resumeSaved(ex);return}
+ const c=localStorage.getItem(CUR),ex=c&&load(c);
+ if(ex&&ex.me&&!ex.departureSynced&&!isLeft(ex.g,ex.me.id)){resumeSaved(ex);return}
+ const ident=readIdentity();
+ if(ident&&!isLeft(ident.g,ident.id)){const saved=load(ident.g);
+  if(saved&&saved.me&&saved.me.id===ident.id&&!saved.departureSynced&&!isLeft(ident.g,ident.id)){resumeSaved(saved);return}
+  await restorePlayer(ident.g,ident.id,cleanRef(ident.name),cleanRef(ident.groupName));return}
+ if(ident&&isLeft(ident.g,ident.id)){offerRejoin(load(ident.g)||shellPlayer(ident.g,ident.id,ident.name,ident.groupName,{}));return}
  showSetup('create')}
 window.addEventListener('online',()=>{flushLeaves();sync()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){flushLeaves();sync()}});
 setInterval(()=>{if(!document.hidden){flushLeaves();sync()}},30000);
