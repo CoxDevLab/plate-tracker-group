@@ -3,14 +3,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Plate Race"><meta name="theme-color" content="#0b1020">
-<meta name="plate-tracker-version" content="3">
+<meta name="plate-tracker-version" content="4">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
 <title>Plate Tracker · Group</title><style>
-:root{--bg:#0b1020;--card:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--txt:#e8ecf6;--mut:#8b93a7;--acc:#22d3a6;--acc2:#3b82f6}
+:root{--bg:#0b1020;--card:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--txt:#e8ecf6;--mut:#8b93a7;--acc:#22d3a6;--acc2:#3b82f6;--sponsor-band:56px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-body{min-height:100vh;background:radial-gradient(900px 500px at 10% -10%,#1d2b5a 0,transparent 60%),radial-gradient(700px 400px at 110% 10%,#0f3d3a 0,transparent 55%),var(--bg);
-padding:calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 14px)}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(900px 500px at 10% -10%,#1d2b5a 0,transparent 60%),radial-gradient(700px 400px at 110% 10%,#0f3d3a 0,transparent 55%),var(--bg);
+padding:calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 14px) 0 calc(env(safe-area-inset-left) + 14px)}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--acc);font-weight:700}
 h1{margin:2px 0 0;font-size:26px;font-weight:800;letter-spacing:-.02em}
@@ -73,7 +73,7 @@ h2 button,.lnk{background:none;border:0;color:var(--acc);font:inherit;font-size:
 input,textarea{width:100%;font:inherit;font-size:16px;color:var(--txt);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:13px 14px;outline:none;margin:0 0 12px}
 input:focus,textarea:focus{border-color:var(--acc)}
 label{display:block;text-align:left;font-size:12px;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;font-weight:700;margin:0 0 6px 2px}
-#setup{position:fixed;inset:0;z-index:8;background:var(--bg);overflow:auto;display:none;padding:calc(env(safe-area-inset-top) + 40px) 20px 40px}
+#setup{position:fixed;top:0;right:0;left:0;bottom:calc(var(--sponsor-band) + env(safe-area-inset-bottom));z-index:8;background:var(--bg);overflow:auto;display:none;padding:calc(env(safe-area-inset-top) + 40px) 20px 24px;-webkit-overflow-scrolling:touch}
 #setup.on{display:block}
 #setup .box{max-width:420px;margin:0 auto;padding:26px 20px}
 #setup h1{font-size:30px}#setup .sub{margin-bottom:22px}
@@ -123,7 +123,15 @@ li .grow{flex:1;min-width:0}
 #cwarn{display:none;margin-top:12px;font-size:12.5px}
 #cwarn.on{display:block}
 .ov{overflow:auto;-webkit-overflow-scrolling:touch}
-</style></head><body>
+#app{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:16px}
+.sponsor-slot{flex:none;display:flex;align-items:center;justify-content:center;height:calc(var(--sponsor-band) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box;position:relative;z-index:8;background:var(--bg)}
+.sponsor{appearance:none;-webkit-appearance:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;margin:0;padding:0;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--mut);cursor:pointer}
+.sponsor svg{width:20px;height:20px;display:block}
+.sponsor:hover{color:var(--txt);border-color:rgba(255,255,255,.16)}
+.sponsor:active{color:var(--acc)}
+.sponsor:focus-visible,#sclose:focus-visible,#sdonate:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+a.gbtn,a.gbtn:visited{display:block;text-align:center;text-decoration:none;color:#04121a}
+</style></head><body><div id="app">
 <header><div style="min-width:0"><div class="eyebrow" id="gname">Group</div><h1>Plate Tracker</h1><div class="sub" id="meline"></div>
 <div class="pill" id="sync"><i></i><span id="synct">Connecting…</span></div></div>
 <div class="ring"><svg width="74" height="74"><defs><linearGradient id="rg"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#22d3a6"/></linearGradient></defs>
@@ -135,6 +143,7 @@ li .grow{flex:1;min-width:0}
 <div class="card lb" id="lb"></div>
 <h2><span>My Sightings</span><span id="lc"></span></h2><ul id="log"></ul>
 <div class="foot"><button class="reset" id="invite2" style="border-color:rgba(34,211,166,.45);color:var(--acc)">Invite people</button><button class="reset" id="reset">Reset mine</button><button class="reset" id="leave" style="border-color:var(--line);color:var(--mut)">Leave group</button></div>
+</div>
 
 <div id="setup"><div class="box card">
 <div id="screate"><div class="eyebrow">Road Trip · Group Edition</div><h1>Plate Tracker</h1><div class="sub">Start a group, invite friends &amp; family, and race to spot all 50 states.</div>
@@ -171,6 +180,13 @@ li .grow{flex:1;min-width:0}
 <div class="btns"><button class="no" id="qclose">Close</button></div>
 </div></div>
 
+<div class="ov" id="sov"><div class="dlg card" role="dialog" aria-modal="true" aria-labelledby="stxt" tabindex="-1">
+<div class="ic" aria-hidden="true">☕</div>
+<p id="stxt">Your support helps cover hosting, data maintenance and ongoing development.</p>
+<div class="stack"><a class="gbtn" id="sdonate" href="https://www.paypal.com/paypalme/HowardCox308" target="_blank" rel="noopener noreferrer">Buy me a coffee</a>
+<button type="button" class="gbtn sec" id="sclose">Close</button></div>
+</div></div>
+<div class="sponsor-slot"><button type="button" class="sponsor" id="sponsor" aria-label="Support this project" title="Support this project" aria-haspopup="dialog" aria-expanded="false" aria-controls="sov"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" d="M5 8h11v6.2A3.8 3.8 0 0 1 12.2 18H8.8A3.8 3.8 0 0 1 5 14.2V8z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M16 9.2h1.6a2.5 2.5 0 0 1 0 5H16"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M8 20.5h8M8.2 5.6V3.4M11.5 5.6V3.4M14.8 5.6V3.4"/></svg></button></div>
 
 <script>
 const API='https://mantledb.sh/v2/';
@@ -360,6 +376,13 @@ function render(){document.querySelectorAll('#map path').forEach(p=>p.classList.
 let onYes=null;function ask(t,p,ic,cb){$('dt').textContent=t;$('dp').textContent=p;$('dic').textContent=ic;onYes=cb;$('ov').classList.add('on')}
 const close=()=>{$('ov').classList.remove('on');onYes=null};
 $('dno').onclick=close;$('ov').onclick=e=>{if(e.target.id==='ov')close()};$('dyes').onclick=()=>{const f=onYes;close();f&&f()};
+let sponsorOpener=null;
+function openSponsor(from){sponsorOpener=from||null;$('sov').classList.add('on');$('sponsor').setAttribute('aria-expanded','true');const d=$('sov').querySelector('.dlg');if(d)d.focus()}
+function closeSponsor(){$('sov').classList.remove('on');$('sponsor').setAttribute('aria-expanded','false');if(sponsorOpener&&sponsorOpener.focus)sponsorOpener.focus();sponsorOpener=null}
+$('sponsor').onclick=()=>openSponsor($('sponsor'));
+$('sclose').onclick=closeSponsor;
+$('sov').onclick=e=>{if(e.target.id==='sov')closeSponsor()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sov').classList.contains('on'))closeSponsor()});
 $('lb').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;openRow=openRow===r.dataset.id?null:r.dataset.id;renderBoard()});
 
 // ---------- map ----------
