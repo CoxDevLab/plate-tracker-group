@@ -1,1 +1,1 @@
-{"name":"Plate Tracker Group","short_name":"Plate Race","start_url":".","display":"standalone","background_color":"#0b1020","theme_color":"#0b1020","icons":[{"src":"icon.png","sizes":"180x180","type":"image/png"}]}
+{"name":"Plate Tracker Group","short_name":"Plate Race","scope":"./","display":"standalone","background_color":"#0b1020","theme_color":"#0b1020","icons":[{"src":"icon.png","sizes":"180x180","type":"image/png"}]}
