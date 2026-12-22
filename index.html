@@ -5,19 +5,29 @@
 <meta name="apple-mobile-web-app-title" content="Tag Team"><meta name="theme-color" content="#0b1020">
 <meta name="plate-tracker-version" content="4">
 <link rel="icon" type="image/png" href="icon.png"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
-<title>Tag Team · License Plate Road Trip Game</title>
-<meta name="description" content="Tag Team: a group license plate road trip game. Start a group, invite friends and family, and race to spot all 50 states.">
+<title>Tag Team — Free Family Road Trip License Plate Game &amp; State Capital Quiz</title>
+<meta name="description" content="Free family road trip license plate game that makes learning all 50 US states fun. Tag Team has group tracking, a live leaderboard and a state capital quiz.">
+<meta name="robots" content="index, follow">
 <link rel="canonical" href="https://tagteamgame.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tag Team">
-<meta property="og:title" content="Tag Team · License Plate Road Trip Game">
-<meta property="og:description" content="Start a group, invite friends and family, and race to spot all 50 states.">
+<meta property="og:title" content="Tag Team — Free Family Road Trip License Plate Game &amp; State Capital Quiz">
+<meta property="og:description" content="A free family and road-tripping license plate game that makes learning all 50 US states fun, with group tracking, a live leaderboard and a state capital quiz.">
 <meta property="og:url" content="https://tagteamgame.com/">
 <meta property="og:image" content="https://tagteamgame.com/icon.png">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Tag Team · License Plate Road Trip Game">
-<meta name="twitter:description" content="Start a group, invite friends and family, and race to spot all 50 states.">
-<meta name="twitter:image" content="https://tagteamgame.com/icon.png"><style>
+<meta name="twitter:title" content="Tag Team — Free Family Road Trip License Plate Game &amp; State Capital Quiz">
+<meta name="twitter:description" content="A free family and road-tripping license plate game that makes learning all 50 US states fun, with group tracking, a live leaderboard and a state capital quiz.">
+<meta name="twitter:image" content="https://tagteamgame.com/icon.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Tag Team","alternateName":"Tag Team License Plate Road Trip Game","url":"https://tagteamgame.com/","applicationCategory":"GameApplication","genre":["Road Trip Game","Family Game","Educational Game"],"operatingSystem":"Any (Web Browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://tagteamgame.com/icon.png","description":"Tag Team is a free family and road-tripping license plate game. Play together on family vacations and road trips, spot license plates from all 50 US states as a group, learn the US states and where they are on the map, and test your knowledge with a fun state capital quiz."}
+</script>
+<script>/* Returning players: keep the landing screen hidden until the saved game is restored (avoids a flash). First-time visitors and crawlers see the landing screen and About text right away. */
+(function(){try{var q=new URLSearchParams(location.search),g=q.get('g'),ref=q.get('ref'),pid=q.get('p'),hide=false;
+if(!g){if(ref===null||ref===''){var c=localStorage.getItem('plateGroup.cur'),ex=c&&JSON.parse(localStorage.getItem('plateGroup.v1.'+c)||'null');hide=!!(ex&&ex.me&&!ex.departureSynced);if(!hide)hide=/(?:^|; )plateGroup=/.test(document.cookie)}}
+else{var e2=JSON.parse(localStorage.getItem('plateGroup.v1.'+g)||'null');hide=!!(e2&&e2.me&&(!pid||e2.me.id===pid))||!!pid||(function(){try{var m=document.cookie.match(/(?:^|; )plateGroup=([^;]*)/);return !!m&&JSON.parse(decodeURIComponent(m[1])).g===g}catch(e){return false}})()}
+if(hide)document.documentElement.classList.add('tt-boot')}catch(e){}})();
+</script><style>
 :root{--bg:#0b1020;--card:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--txt:#e8ecf6;--mut:#8b93a7;--acc:#22d3a6;--acc2:#3b82f6;--sponsor-band:56px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
@@ -85,8 +95,9 @@ h2 button,.lnk{background:none;border:0;color:var(--acc);font:inherit;font-size:
 input,textarea{width:100%;font:inherit;font-size:16px;color:var(--txt);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:13px 14px;outline:none;margin:0 0 12px}
 input:focus,textarea:focus{border-color:var(--acc)}
 label{display:block;text-align:left;font-size:12px;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;font-weight:700;margin:0 0 6px 2px}
-#setup{position:fixed;top:0;right:0;left:0;bottom:calc(var(--sponsor-band) + env(safe-area-inset-bottom));z-index:8;background:var(--bg);overflow:auto;display:none;padding:calc(env(safe-area-inset-top) + 40px) 20px 24px;-webkit-overflow-scrolling:touch}
-#setup.on{display:block}
+#setup{position:fixed;top:0;right:0;left:0;bottom:calc(var(--sponsor-band) + env(safe-area-inset-bottom));z-index:8;background:var(--bg);overflow:auto;display:block;padding:calc(env(safe-area-inset-top) + 40px) 20px 24px;-webkit-overflow-scrolling:touch}
+#setup.off,html.tt-boot #setup{display:none}
+#sjoin{display:none}
 #setup .box{max-width:420px;margin:0 auto;padding:26px 20px}
 #setup h1{font-size:30px}#setup .sub{margin-bottom:22px}
 .dlg.wide{max-width:380px;text-align:left}.dlg.wide h3,.dlg.wide>p{text-align:center}
@@ -167,6 +178,11 @@ header .eyebrow{margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:
 .sponsor:active{color:var(--acc)}
 .sponsor:focus-visible,#sclose:focus-visible,#sdonate:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 a.gbtn,a.gbtn:visited{display:block;text-align:center;text-decoration:none;color:#04121a}
+.about{max-width:420px;margin:18px auto 0;padding:20px 20px 18px;text-align:left}
+.about h2{display:block;margin:0 0 8px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--acc);font-weight:700}
+.about h3{margin:14px 0 4px;font-size:15px;font-weight:750;letter-spacing:-.01em;color:var(--txt)}
+.about p{margin:0;font-size:13.5px;line-height:1.55;color:var(--mut)}
+.about .about-lead{color:#b8c1d6}
 </style></head><body><div id="app">
 <header><div class="brand" style="flex:1"><div class="bmark" aria-hidden="true">TT</div><div class="btxt" style="min-width:0"><h1 class="wm">Tag <span class="tm">Team</span></h1><div class="tagline">License Plate Road Trip Game</div><div class="eyebrow" id="gname">Group</div><div class="sub" id="meline"></div>
 <div class="pill" id="sync"><i></i><span id="synct">Connecting…</span></div></div></div>
@@ -192,7 +208,18 @@ a.gbtn,a.gbtn:visited{display:block;text-align:center;text-decoration:none;color
 <div id="sjoin"><div class="joinbrand"><div class="bmark" aria-hidden="true">TT</div><b class="wm">Tag <span class="tm">Team</span></b></div><div class="eyebrow">You're invited</div><h1 id="jgname">…</h1><div class="sub">Join the license plate race. <span id="jcount"></span></div>
 <label for="jname">Your name</label><input id="jname" maxlength="24" placeholder="Your first name" autocomplete="given-name">
 <div class="err" id="jerr"></div><button class="gbtn" id="jgo">Join group</button></div>
-</div></div>
+</div>
+<section class="about card" id="about" aria-labelledby="about-h">
+<h2 id="about-h">About Tag Team</h2>
+<p class="about-lead">Tag Team is a free license plate road trip game for families, friends and road trippers. Start a group, invite everyone in the car, and race to spot all 50 US states.</p>
+<h3>A fun family &amp; road-tripping game</h3>
+<p>Play together on family vacations, car rides and cross-country road trips. Spot license plates from all 50 US states, track them on an interactive US map, and compete on a live group leaderboard.</p>
+<h3>Makes learning your states fun</h3>
+<p>Great for kids and adults alike, Tag Team makes learning all 50 US states fun. See where each state is on the map as you spot it, and keep everyone engaged in the car.</p>
+<h3>Built-in state capital quiz</h3>
+<p>Test your knowledge along the way with a fun US state capital quiz for each state you spot. Can your team name every state capital?</p>
+</section>
+</div>
 
 <div class="ov" id="ov"><div class="dlg card"><div class="ic" id="dic">↺</div><h3 id="dt"></h3><p id="dp"></p>
 <div class="btns"><button class="no" id="dno">No</button><button class="yes" id="dyes">Yes</button></div></div></div>
@@ -457,7 +484,7 @@ $('ishare').onclick=async()=>{const t=invText(),url=currentInviteLink(),payload=
 $('icopy').onclick=async()=>{try{await navigator.clipboard.writeText(currentInviteLink());$('ierr').textContent='';$('icopy').textContent='Copied ✓';setTimeout(()=>$('icopy').textContent='Copy link',1500)}catch(e){$('ierr').textContent='Copy failed — press and hold the link above.'}};
 
 // ---------- setup (create / join) ----------
-function showSetup(mode,gname,refName){$('setup').classList.add('on');$('screate').style.display=mode==='create'?'':'none';$('sjoin').style.display=mode==='join'?'':'none';
+function showSetup(mode,gname,refName){$('setup').classList.remove('off');document.documentElement.classList.remove('tt-boot');$('screate').style.display=mode==='create'?'':'none';$('sjoin').style.display=mode==='join'?'block':'none';
  if(mode==='join')$('jgname').textContent=gname||'a group';
  const line=$('crefline'),back=$('cback'),warn=$('cwarn'),re=$('crejoin');
  if(mode==='create'&&refName){line.textContent=refName+' invited you to start your own group';line.classList.add('on')}
@@ -466,7 +493,7 @@ function showSetup(mode,gname,refName){$('setup').classList.add('on');$('screate
  back.classList.remove('on');warn.classList.remove('on');back.onclick=null;
  if(re){re.classList.remove('on');re.onclick=null}}
 function start(g,groupName,me,states){S={g,groupName,me,states:states||{},board:null,dirty:true,synced:0};save();
- $('setup').classList.remove('on');render();sync()}
+ $('setup').classList.add('off');render();sync()}
 $('cgo').onclick=async()=>{const gn=$('cgname').value.trim().slice(0,40),nm=$('cname').value.trim().slice(0,24);
  if(!gn||!nm){$('cerr').textContent='Enter a group name and your name.';return}
  $('cgo').disabled=true;$('cerr').textContent='';const g=rid(10),me={id:rid(8),name:nm};
@@ -476,7 +503,7 @@ $('cgo').onclick=async()=>{const gn=$('cgname').value.trim().slice(0,40),nm=$('c
 let joinG=null;
 $('jgo').onclick=()=>{const nm=$('jname').value.trim().slice(0,24);if(!nm){$('jerr').textContent='Enter your name.';return}
  start(joinG,$('jgname').textContent,{id:rid(8),name:nm})};
-function resumeSaved(ex){if(ex)ex.departureSynced=false;S=ex;save();$('setup').classList.remove('on');render();sync()}
+function resumeSaved(ex){if(ex)ex.departureSynced=false;S=ex;save();$('setup').classList.add('off');render();sync()}
 function offerRejoin(ex){showSetup('create');
  $('crefline').textContent='Continue in '+(ex.groupName||'your group')+' as '+(ex.me&&ex.me.name||'yourself')+'.';
  $('crefline').classList.add('on');
