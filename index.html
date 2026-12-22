@@ -2,10 +2,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Plate Race"><meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Tag Team"><meta name="theme-color" content="#0b1020">
 <meta name="plate-tracker-version" content="4">
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
-<title>Plate Tracker · Group</title><style>
+<link rel="icon" type="image/png" href="icon.png"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
+<title>Tag Team · License Plate Road Trip Game</title>
+<meta name="description" content="Tag Team: a group license plate road trip game. Start a group, invite friends and family, and race to spot all 50 states.">
+<link rel="canonical" href="https://tagteamgame.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tag Team">
+<meta property="og:title" content="Tag Team · License Plate Road Trip Game">
+<meta property="og:description" content="Start a group, invite friends and family, and race to spot all 50 states.">
+<meta property="og:url" content="https://tagteamgame.com/">
+<meta property="og:image" content="https://tagteamgame.com/icon.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Tag Team · License Plate Road Trip Game">
+<meta name="twitter:description" content="Start a group, invite friends and family, and race to spot all 50 states.">
+<meta name="twitter:image" content="https://tagteamgame.com/icon.png"><style>
 :root{--bg:#0b1020;--card:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--txt:#e8ecf6;--mut:#8b93a7;--acc:#22d3a6;--acc2:#3b82f6;--sponsor-band:56px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
@@ -123,6 +135,30 @@ li .grow{flex:1;min-width:0}
 #cwarn{display:none;margin-top:12px;font-size:12.5px}
 #cwarn.on{display:block}
 .ov{overflow:auto;-webkit-overflow-scrolling:touch}
+
+/* Tag Team brand lockup */
+.brand{display:flex;align-items:flex-start;gap:11px;min-width:0}
+.bmark{flex:none;width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;letter-spacing:.02em;color:#04121a;background:linear-gradient(135deg,#3b82f6,#22d3a6);box-shadow:0 6px 18px rgba(34,211,166,.28),inset 0 1px 0 rgba(255,255,255,.4);position:relative}
+.bmark::after{content:"";position:absolute;inset:3px;border-radius:10px;border:1.5px solid rgba(4,18,26,.28);pointer-events:none}
+.brand .btxt{min-width:0}
+header h1.wm{margin:0;font-size:27px;line-height:1.05;font-weight:850;letter-spacing:-.025em;white-space:nowrap}
+.wm .tm{background:linear-gradient(90deg,#7cc4ff,#22d3a6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tagline{font-size:11.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:#a9b4cc;margin-top:3px;white-space:nowrap}
+header .eyebrow{margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.setupbrand{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:18px}
+.setupbrand .bmark{width:64px;height:64px;border-radius:18px;font-size:24px;margin-bottom:12px}
+.setupbrand .bmark::after{border-radius:14px;inset:4px}
+#setup .setupbrand h1{margin:0;font-size:36px;line-height:1.05;letter-spacing:-.03em;font-weight:850}
+.setupbrand .tagline{font-size:12px;margin-top:6px}
+#screate .eyebrow,#sjoin .eyebrow{display:block;text-align:center}
+#screate .sub,#sjoin .sub{text-align:center}
+#setup .refnote{text-align:center}
+.joinbrand{display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:16px}
+.joinbrand .bmark{width:34px;height:34px;border-radius:10px;font-size:13px}
+.joinbrand .bmark::after{border-radius:7px;inset:2.5px}
+.joinbrand b{font-size:19px;font-weight:850;letter-spacing:-.02em}
+#sjoin h1{text-align:center}
+@media (max-width:360px){header h1.wm{font-size:24px}.tagline{font-size:10.5px}.bmark{width:40px;height:40px}}
 #app{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:16px}
 .sponsor-slot{flex:none;display:flex;align-items:center;justify-content:center;height:calc(var(--sponsor-band) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box;position:relative;z-index:8;background:var(--bg)}
 .sponsor{appearance:none;-webkit-appearance:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;margin:0;padding:0;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--mut);cursor:pointer}
@@ -132,8 +168,8 @@ li .grow{flex:1;min-width:0}
 .sponsor:focus-visible,#sclose:focus-visible,#sdonate:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 a.gbtn,a.gbtn:visited{display:block;text-align:center;text-decoration:none;color:#04121a}
 </style></head><body><div id="app">
-<header><div style="min-width:0"><div class="eyebrow" id="gname">Group</div><h1>Plate Tracker</h1><div class="sub" id="meline"></div>
-<div class="pill" id="sync"><i></i><span id="synct">Connecting…</span></div></div>
+<header><div class="brand" style="flex:1"><div class="bmark" aria-hidden="true">TT</div><div class="btxt" style="min-width:0"><h1 class="wm">Tag <span class="tm">Team</span></h1><div class="tagline">License Plate Road Trip Game</div><div class="eyebrow" id="gname">Group</div><div class="sub" id="meline"></div>
+<div class="pill" id="sync"><i></i><span id="synct">Connecting…</span></div></div></div>
 <div class="ring"><svg width="74" height="74"><defs><linearGradient id="rg"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#22d3a6"/></linearGradient></defs>
 <circle class="bgc" cx="37" cy="37" r="31"/><circle class="fg" id="rfg" cx="37" cy="37" r="31" stroke-dasharray="194.8" stroke-dashoffset="194.8"/></svg>
 <div class="num"><b id="cnt">0</b><small>of 50</small></div></div></header>
@@ -146,14 +182,14 @@ a.gbtn,a.gbtn:visited{display:block;text-align:center;text-decoration:none;color
 </div>
 
 <div id="setup"><div class="box card">
-<div id="screate"><div class="eyebrow">Road Trip · Group Edition</div><h1>Plate Tracker</h1><div class="sub">Start a group, invite friends &amp; family, and race to spot all 50 states.</div>
+<div id="screate"><div class="setupbrand"><div class="bmark" aria-hidden="true">TT</div><h1 class="wm">Tag <span class="tm">Team</span></h1><div class="tagline">License Plate Road Trip Game</div></div><div class="eyebrow">Road Trip · Group Edition</div><div class="sub">Start a group, invite friends &amp; family, and race to spot all 50 states.</div>
 <p class="refnote" id="crefline"></p>
 <label for="cgname">Group name</label><input id="cgname" maxlength="40" placeholder="e.g. Family Road Trip" autocomplete="off">
 <label for="cname">Your name</label><input id="cname" maxlength="24" placeholder="e.g. John Smith" autocomplete="given-name">
 <div class="err" id="cerr"></div><button type="button" class="gbtn" id="crejoin">Continue in my group</button><button class="gbtn" id="cgo">Create group</button>
 <button type="button" class="gbtn sec" id="cback">Back to my group</button>
 <p class="sub" id="cwarn">This phone already has a group. Creating a new one switches you over — your old group stays saved if you rejoin later.</p></div>
-<div id="sjoin"><div class="eyebrow">You're invited</div><h1 id="jgname">…</h1><div class="sub">Join the license plate race. <span id="jcount"></span></div>
+<div id="sjoin"><div class="joinbrand"><div class="bmark" aria-hidden="true">TT</div><b class="wm">Tag <span class="tm">Team</span></b></div><div class="eyebrow">You're invited</div><h1 id="jgname">…</h1><div class="sub">Join the license plate race. <span id="jcount"></span></div>
 <label for="jname">Your name</label><input id="jname" maxlength="24" placeholder="Your first name" autocomplete="given-name">
 <div class="err" id="jerr"></div><button class="gbtn" id="jgo">Join group</button></div>
 </div></div>
