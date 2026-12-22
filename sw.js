@@ -1,12 +1,12 @@
 // Bump CACHE when shipping a new app build so installed phones drop the previous shell.
-const CACHE='plate-group-v4';
+const CACHE='plate-group-v5';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>{
  e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
 function manifestFor(url){
  const g=url.searchParams.get('g')||'',p=url.searchParams.get('p')||'',ok=/^[a-z0-9]{6,16}$/.test(g)&&/^[a-z0-9]{6,16}$/.test(p);
- const manifest={name:'Tag Team',short_name:'Tag Team',scope:'./',display:'standalone',background_color:'#0b1020',theme_color:'#0b1020',icons:[{src:'icon.png',sizes:'180x180',type:'image/png'}]};
+ const manifest={name:'Tag Team',short_name:'Tag Team',scope:'./',display:'standalone',background_color:'#0b1020',theme_color:'#0b1020',icons:[{src:'icon.png?v=2',sizes:'512x512',type:'image/png'}]};
  // Omit start_url unless we know the player. A bare "./" is what iOS saves, and it drops ?g= from the Safari page.
  if(ok){
   const q=new URLSearchParams({g:g,p:p,n:url.searchParams.get('n')||'',gn:url.searchParams.get('gn')||''});
