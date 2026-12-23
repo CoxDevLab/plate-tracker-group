@@ -119,6 +119,19 @@ label{display:block;text-align:left;font-size:12px;color:var(--mut);letter-spaci
 #map .leader{fill:none;stroke:rgba(226,232,247,.62);stroke-width:1.25;pointer-events:none}
 #map .ldot{fill:#f8fafc;stroke:#0b1020;stroke-width:1.1;pointer-events:none}
 #labels{display:none}
+/* DC badge off the East Coast (always visible) + tappable East Coast callout labels */
+#map .dcbox{cursor:pointer}
+#map .dcbox .dcleader{fill:none;stroke:rgba(226,232,247,.62);stroke-width:1.25;pointer-events:none}
+#map .dcbox .dcdot{fill:#f8fafc;stroke:#0b1020;stroke-width:1.1;pointer-events:none}
+#map .dcbox .dchit,#map .chit{fill:transparent;stroke:none;pointer-events:all}
+#map .dcbox .dcbg{fill:#3b4a72;stroke:#ffffff;stroke-width:2.2;stroke-linejoin:round;transition:fill .35s,filter .35s;pointer-events:none}
+#map .dcbox:active .dcbg{fill:#5a6c9c}
+#map .dcbox.seen .dcbg{fill:var(--acc);filter:drop-shadow(0 0 5px rgba(34,211,166,.75))}
+#map .dcbox.seen:active .dcbg{fill:var(--acc)}
+#map .dcbox.pop .dcbg{animation:pop .5s ease}
+#map .dcbox text.dclbl{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;font-weight:800;font-size:25px;text-anchor:middle;fill:#f8fafc;letter-spacing:.04em;pointer-events:none}
+#map .dcbox.seen text.dclbl{fill:#06251d}
+#map .chit{cursor:pointer}
 #map.named #labels{display:block}
 
 li .grow{flex:1;min-width:0}
@@ -431,6 +444,7 @@ function renderBoard(){if(!S)return;const ms=members(),top=Math.max(1,...ms.map(
   +(ms.length<2?'<div class="empty">Invite friends &amp; family to start the race!</div>':'')}
 function renderHead(){if(!S)return;$('gname').textContent=S.groupName;$('meline').textContent='Playing as '+S.me.name}
 function render(){document.querySelectorAll('#map path').forEach(p=>p.classList.toggle('seen',!!S.states[p.dataset.s]));
+ const dcb=document.getElementById('dcbox');if(dcb)dcb.classList.toggle('seen',!!S.states['District of Columbia']);
  const e=Object.entries(S.states).sort((a,b)=>b[1]-a[1]),n=count(S.states);
  $('cnt').textContent=n;$('rfg').style.strokeDashoffset=194.8*(1-Math.min(n,50)/50);$('bar').style.width=Math.min(n,50)*2+'%';
  $('lc').textContent=e.length?e.length+' logged':'';
@@ -451,9 +465,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sov').classList.
 $('lb').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;openRow=openRow===r.dataset.id?null:r.dataset.id;renderBoard()});
 
 // ---------- map ----------
-$('map').addEventListener('click',ev=>{const p=ev.target,s=p.dataset&&p.dataset.s;if(!s||!stillHere())return;
+$('map').addEventListener('click',ev=>{const t=ev.target,host=t.closest?t.closest('[data-s]'):null;if(!host)return;const s=host.dataset.s;const p=document.querySelector('#map path[data-s="'+s+'"]')||host;if(!s||!stillHere())return;
  if(S.states[s]){ask(`Would you like to uncheck ${s}?`,`Seen ${fmt(S.states[s])}. It will be removed from your log and the leaderboard.`,'↺',()=>{delete S.states[s];render();markDirty();msg(`${s} unchecked`)});return;}
- S.states[s]=Date.now();p.classList.remove('pop');void p.getBBox();p.classList.add('pop');if(navigator.vibrate)navigator.vibrate(15);
+ S.states[s]=Date.now();p.classList.remove('pop');void p.getBBox();p.classList.add('pop');const dcb2=document.getElementById('dcbox');if(dcb2&&s==='District of Columbia'){dcb2.classList.remove('pop');void dcb2.getBBox();dcb2.classList.add('pop')}if(navigator.vibrate)navigator.vibrate(15);
  msg(`✓ ${s} logged · ${fmt(S.states[s])}`,1);render();markDirty()});
 $('reset').onclick=()=>{if(!stillHere())return;ask('Reset your sightings?','This erases every state from your log and sets your score to 0.','⚠',()=>{S.states={};render();markDirty();msg('All cleared')})};
 $('leave').onclick=()=>ask('Leave this group on this phone?','You will come off this group\'s leaderboard. You can rejoin with the invite link, and the plates on this phone come with you.','⎋',leaveGroup);
@@ -583,7 +597,9 @@ function buildLabels(){
   const mk=(tag,attrs,txt)=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,String(v)));if(txt!=null)e.textContent=txt;return e};
   Object.keys(AB).forEach(s=>{
     const ab=AB[s],c=CALL[s];
-    if(c){
+    if(c&&s==='District of Columbia'){/* replaced by the always-visible DC badge */}
+    else if(c){
+      g.appendChild(mk('rect',{class:'chit','data-s':s,x:c.lx-16,y:c.ly-21,width:76,height:42,rx:10}));
       g.appendChild(mk('line',{class:'leader',x1:c.tx,y1:c.ty,x2:c.lx-7,y2:c.ly}));
       g.appendChild(mk('circle',{class:'ldot',cx:c.tx,cy:c.ty,r:s==='District of Columbia'?1.15:1.9}));
       g.appendChild(mk('text',{class:'clbl',x:c.lx,y:c.ly,dy:'0.35em'},ab));
@@ -592,6 +608,21 @@ function buildLabels(){
       g.appendChild(mk('text',{class:'lbl',x,y,dy:'0.35em'},ab));
     }
   });
+  svg.appendChild(g);
+  buildDCBadge();
+}
+function buildDCBadge(){
+  if($('dcbox'))return;
+  const ns='http://www.w3.org/2000/svg',svg=$('map'),DC='District of Columbia',c=CALL[DC];
+  const mk=(tag,attrs,txt)=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,String(v)));if(txt!=null)e.textContent=txt;return e};
+  const X=966,Y=444,W=62,H=40;
+  const g=mk('g',{id:'dcbox',class:'dcbox','data-s':DC,role:'button','aria-label':'District of Columbia'});
+  const ti=mk('title',{});ti.textContent=DC;g.appendChild(ti);
+  g.appendChild(mk('line',{class:'dcleader',x1:c.tx,y1:c.ty,x2:X,y2:Y+H/2}));
+  g.appendChild(mk('circle',{class:'dcdot',cx:c.tx,cy:c.ty,r:2.4}));
+  g.appendChild(mk('rect',{class:'dchit',x:X-6,y:Y,width:W+28,height:H+22,rx:12}));
+  g.appendChild(mk('rect',{class:'dcbg',x:X,y:Y,width:W,height:H,rx:11}));
+  g.appendChild(mk('text',{class:'dclbl',x:X+W/2,y:Y+H/2,dy:'0.35em'},'DC'));
   svg.appendChild(g);
 }
 function applyNames(){
